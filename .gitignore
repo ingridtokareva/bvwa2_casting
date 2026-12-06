@@ -7,7 +7,7 @@ uploads/profile_photos/*
 
 # IDE / OS
 .vscode/
+.vs/
 .idea/
 .DS_Store
 Thumbs.db
-.vs/

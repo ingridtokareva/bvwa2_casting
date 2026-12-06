@@ -249,6 +249,75 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; accent-
 .profile-data dt { font-weight: 600; color: var(--muted); }
 .profile-data dd { margin: 0; overflow-wrap: anywhere; }
 
+/* ----- Castingy (Ingrid) ----- */
+.page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-bottom: 1rem; }
+.page-head h1 { margin: 0; }
+
+.filter-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.5rem; }
+.filter-tabs a {
+    padding: .35rem .9rem; border: 1px solid var(--border); border-radius: 99px; background: var(--surface);
+    color: var(--muted); font-weight: 600; text-decoration: none;
+}
+.filter-tabs a:hover { color: var(--ink); }
+.filter-tabs a[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+a.casting-card { display: flex; flex-direction: column; gap: .5rem; color: inherit; text-decoration: none; }
+.casting-card h2 { font-size: 1.15rem; margin: 0; }
+.casting-card-top { display: flex; align-items: center; justify-content: space-between; }
+.casting-excerpt { margin: 0; color: var(--muted); flex: 1; overflow-wrap: anywhere; }
+.casting-meta { list-style: none; margin: 0; padding: .6rem 0 0; border-top: 1px solid var(--border); font-size: .85rem; color: var(--muted); }
+
+.pagination { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: center; margin-top: 1.75rem; }
+.pagination a {
+    min-width: 2.2rem; padding: .35rem .6rem; text-align: center; border: 1px solid var(--border);
+    border-radius: var(--radius); background: var(--surface); color: var(--ink); font-weight: 600; text-decoration: none;
+}
+.pagination a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+.empty-state { text-align: center; color: var(--muted); }
+
+.casting-detail { max-width: 760px; box-shadow: var(--shadow-1); }
+.casting-detail h1 { margin: .5rem 0 1rem; overflow-wrap: anywhere; }
+.casting-facts { margin-bottom: 1.5rem; }
+.casting-description { overflow-wrap: anywhere; }
+.casting-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
+.casting-actions .alert { margin: 0; }
+
+
+/* ----- Přihlášky, zprávy a administrace (Ingrid) ----- */
+.row-actions { white-space: nowrap; }
+.row-actions .btn, .row-actions .inline-form { margin-right: .35rem; }
+.status-admin { background: #e8eefb; color: #2a4290; border-color: #b9c8ee; }
+.status-user  { background: #eaecef; color: #5f6677; border-color: var(--border); }
+
+.search-bar { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; max-width: 36rem; }
+.search-bar input[type="search"] { flex: 1; min-width: 12rem; }
+.hint a, .alert a { font-weight: 600; }
+
+a.admin-tile { display: block; color: inherit; text-decoration: none; }
+.admin-tile h2 { font-size: 1.05rem; margin: 0 0 .25rem; }
+.admin-number { font-size: 2.2rem; font-weight: 800; line-height: 1.1; margin: .25rem 0; color: var(--accent); }
+
+.conv-list { display: flex; flex-direction: column; gap: .6rem; }
+a.conv-item { display: flex; align-items: center; gap: 1rem; color: inherit; text-decoration: none; padding: .9rem 1.1rem; }
+.conv-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.conv-preview { color: var(--muted); font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conv-side { display: flex; flex-direction: column; align-items: flex-end; gap: .25rem; white-space: nowrap; }
+.conv-unread { border-left: 4px solid var(--accent); }
+.conv-unread .conv-text strong { color: var(--accent); }
+
+.thread { display: flex; flex-direction: column; gap: .6rem; margin-bottom: 1.5rem; }
+.msg { max-width: 75%; padding: .7rem .95rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); overflow-wrap: anywhere; }
+.msg-mine { align-self: flex-end; background: #f7e9ec; border-color: #ecc4cc; }
+.msg-theirs { align-self: flex-start; }
+.msg-subject { display: block; margin-bottom: .2rem; }
+.msg-meta { margin-top: .35rem; font-size: .75rem; color: var(--muted); }
+
+@media (max-width: 640px) {
+    .msg { max-width: 92%; }
+    .row-actions { white-space: normal; }
+}
+
 /* ----- Patička ----- */
 .site-footer { background: var(--ink); color: #9aa0b2; padding: 1.1rem 0; font-size: .85rem; }
 .site-footer p { margin: 0; }

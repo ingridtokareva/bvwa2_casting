@@ -1,5 +1,22 @@
-# V uploads se nesmí spouštět PHP (ochrana proti nahrání škodlivého skriptu)
-php_flag engine off
-RemoveHandler .php .phtml .php3 .php4 .php5
-RemoveType .php .phtml .php3 .php4 .php5
-Options -Indexes
+# V uploads se nesmí spouštět PHP (ochrana proti nahrání škodlivého skriptu).
+# Direktivy php_* fungují jen s mod_php; bez <IfModule> by na PHP-FPM / CGI hostingu
+# způsobily chybu 500 u každé fotky.
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php7.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php8.c>
+    php_flag engine off
+</IfModule>
+
+# Další vrstva: .php soubory se nikdy nepředají interpretu (potřebuje AllowOverride FileInfo)
+<IfModule mod_mime.c>
+    RemoveHandler .php .phtml .php3 .php4 .php5
+    RemoveType .php .phtml .php3 .php4 .php5
+</IfModule>
+
+<IfModule mod_autoindex.c>
+    Options -Indexes
+</IfModule>

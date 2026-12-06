@@ -24,6 +24,8 @@ $unread    = unreadMessagesCount();
 // zvýraznění aktivní položky menu podle adresy stránky
 $script = $_SERVER['SCRIPT_NAME'] ?? '';
 $navCurrent = fn(string $file): string => str_ends_with($script, '/' . $file) ? ' aria-current="page"' : '';
+// položky menu se zobrazí, až stránka existuje (do té doby by vedly na 404)
+$navHas = fn(string $file): bool => is_file(dirname(__DIR__) . '/' . $file);
 ?>
 <header class="site-header">
     <div class="container header-inner">
@@ -34,14 +36,18 @@ $navCurrent = fn(string $file): string => str_ends_with($script, '/' . $file) ? 
                 <a href="<?= e(url('castings.php')) ?>"<?= $navCurrent('castings.php') ?>>Castingy</a>
 
                 <?php if ($user): ?>
-                    <a href="<?= e(url('my_applications.php')) ?>"<?= $navCurrent('my_applications.php') ?>>Moje přihlášky</a>
-                    <a href="<?= e(url('messages.php')) ?>"<?= $navCurrent('messages.php') ?>>
-                        Zprávy
-                        <?php if ($unread > 0): ?>
-                            <span class="badge"><?= $unread ?></span>
-                        <?php endif; ?>
-                    </a>
-                    <?php if ($user['role'] === 'admin'): ?>
+                    <?php if ($navHas('my_applications.php')): ?>
+                        <a href="<?= e(url('my_applications.php')) ?>"<?= $navCurrent('my_applications.php') ?>>Moje přihlášky</a>
+                    <?php endif; ?>
+                    <?php if ($navHas('messages.php')): ?>
+                        <a href="<?= e(url('messages.php')) ?>"<?= $navCurrent('messages.php') ?>>
+                            Zprávy
+                            <?php if ($unread > 0): ?>
+                                <span class="badge"><?= $unread ?></span>
+                            <?php endif; ?>
+                        </a>
+                    <?php endif; ?>
+                    <?php if ($user['role'] === 'admin' && $navHas('admin/index.php')): ?>
                         <a href="<?= e(url('admin/index.php')) ?>"<?= $navCurrent('admin/index.php') ?>>Administrace</a>
                     <?php endif; ?>
                 <?php endif; ?>

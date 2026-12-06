@@ -11,7 +11,9 @@ podávají přihlášky a píší si interní zprávy. Administrátor spravuje u
 ```
 config/      config.example.php (vzor), config.php (lokální, není v Gitu)
 includes/    init.php, db.php, functions.php, header.php, footer.php,
-             crypto.php (šifrování), validation.php, photo.php, users.php
+             crypto.php (šifrování), validation.php, photo.php, users.php,
+             castings.php (stavy, validace a načtení castingů),
+             applications.php (stavy přihlášek), messages.php (šifrované zprávy), admin_nav.php
 css/         style.css (společný vzhled)
 js/          main.js, auth.js (validace formulářů registrace/přihlášení/profilu)
 database/    schema.sql, seed.php (admin + ukázkové castingy)
@@ -26,7 +28,8 @@ admin/       administrátorské stránky
 2. Vygeneruj šifrovací klíč a vlož ho do `config.php` jako `encryption_key`:
    `php -r "echo base64_encode(random_bytes(32));"`
 3. Importuj `database/schema.sql` (phpMyAdmin nebo `mysql -u root < database/schema.sql`).
-4. Spusť `php database/seed.php` – vytvoří admina (`admin` / `Admin123!`) a ukázkové castingy.
+4. Spusť `php database/seed.php` – vytvoří admina (`admin` / `Admin123!`), ukázkové castingy a ukázkového uživatele
+   (`jana` / `Jana1234!`) s přihláškou a zprávou.
 5. Pro převod TIFF fotek musí být zapnuté PHP rozšíření **imagick**; bez něj se TIFF odmítne
    s hláškou (JPEG, PNG, GIF, BMP a WebP fungují vždy, stačí GD).
 
@@ -35,7 +38,7 @@ takže po jeho změně znovu importuj `schema.sql` a spusť `seed.php`.
 
 ## Šifrování a bezpečnost (užitečné i pro zprávy)
 
-- Osobní údaje (e-mail, jméno, příjmení, telefon, pohlaví, popis) jsou v DB šifrované
+- Osobní údaje (e-mail, jméno, příjmení, telefon, pohlaví, popis) a text přihlášky (`applications.message`) jsou v DB šifrované
   AES-256-GCM: `encryptText()` / `decryptText()` v `includes/crypto.php`.
   **Zprávy (`subject`, `body`) se ukládají stejně** – zašifruj před INSERT, dešifruj při čtení.
 - Uživatele z DB čti přes `getUserById($id)` (vrací už rozšifrovaná data bez hashe hesla),
@@ -84,7 +87,8 @@ require __DIR__ . '/includes/header.php';
 | `register.php`, `login.php`, `logout.php` | `castings.php`, `casting.php` |
 | `profile.php`, `edit_profile.php` | `apply.php`, `my_applications.php` |
 | zpracování fotek | `messages.php`, `message_send.php` |
-| | `admin/index.php`, `admin/users.php` |
+| | `casting_edit.php` (nový / úprava castingu, jen admin) |
+| | `admin/index.php`, `admin/users.php`, `admin/user_edit.php`, `admin/applications.php` |
 
 ## Git
 
@@ -92,3 +96,21 @@ require __DIR__ . '/includes/header.php';
 - Každá funkce ve vlastní větvi: `feature/auth`, `feature/castings`, `feature/messages`, ...
 - Před prací: `git pull`. Commity malé a s popisem (`Add registration form validation`).
 - Hotovou větev sloučit přes Pull Request, druhá osoba se podívá.
+
+## Známá omezení
+
+- Zámek účtu po 5 špatných heslech je vázaný na účet, ne na IP adresu. Kdo zná login, může účet
+  (i administrátora) na 5 minut zablokovat; odemknout ho pak může jiný administrátor, nebo to počká.
+- Ukázkový administrátor (`admin` / `Admin123!`) je jen pro vývoj. Na ostrém serveru změnit heslo nebo smazat.
+- Ukázkové castingy v `seed.php` mají data relativně k datu spuštění (14 a 21 dní dopředu).
+- Systém neuzavírá castingy automaticky po uplynutí data konání, uzavírá je administrátor ručně.
+
+## Zdroje
+
+- PHP Manual: PDO, `password_hash`, `openssl_encrypt` (AES-256-GCM), GD, sessions – https://www.php.net/manual/
+- OWASP Cheat Sheet Series: Password Storage, Session Management, CSRF Prevention, File Upload,
+  Cryptographic Storage – https://cheatsheetseries.owasp.org/
+- MDN Web Docs: HTML5 formulářové prvky, Constraint Validation API, `pattern` – https://developer.mozilla.org/
+- Písmo Inter (Google Fonts) – https://fonts.google.com/specimen/Inter
+- Podklady a zadání předmětu BVWA2, Univerzita Pardubice
+- Použité nástroje a pomoc (doplňte podle skutečnosti, např. AI asistent, návody, StackOverflow): ...

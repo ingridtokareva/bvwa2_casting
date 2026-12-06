@@ -24,7 +24,7 @@ return [
     // Vygeneruj příkazem:   php -r "echo base64_encode(random_bytes(32)), PHP_EOL;"
     // POZOR: bez tohoto klíče nejdou šifrovaná data přečíst. Nikdy ho necommituj
     // a po vytvoření dat ho neměň (jinak se data stanou nečitelnými).
-    'encryption_key' => '',
+    'encryption_key' => 'ZDE_VLOZ_VLASTNI_KLIC',
 
     // Automatické odhlášení po nečinnosti (sekundy). Zadání: 20 minut.
     'session_timeout' => 20 * 60,

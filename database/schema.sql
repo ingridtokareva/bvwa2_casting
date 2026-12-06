@@ -59,7 +59,7 @@ CREATE TABLE applications (
     id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
     user_id    INT UNSIGNED NOT NULL,
     casting_id INT UNSIGNED NOT NULL,
-    message    TEXT NULL,
+    message    TEXT NULL,                          -- [ENC]
     status     ENUM('pending','accepted','rejected') NOT NULL DEFAULT 'pending',
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
