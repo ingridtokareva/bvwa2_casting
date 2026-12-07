@@ -113,4 +113,4 @@ require __DIR__ . '/includes/header.php';
 - MDN Web Docs: HTML5 formulářové prvky, Constraint Validation API, `pattern` – https://developer.mozilla.org/
 - Písmo Inter (Google Fonts) – https://fonts.google.com/specimen/Inter
 - Podklady a zadání předmětu BVWA2, Univerzita Pardubice
-- Použité nástroje a pomoc (doplňte podle skutečnosti, např. AI asistent, návody, StackOverflow): ...
+- Použité nástroje a pomoc: AI pro debug codu a design 
