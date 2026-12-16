@@ -34,6 +34,19 @@ admin/       administrátorské stránky
 Každý člen týmu má vlastní DB a vlastní klíč. Po změně klíče jsou už uložená data nečitelná,
 takže po jeho změně znovu importuj `schema.sql` a spusť `seed.php`.
 
+## Nasazení na hosting (InfinityFree)
+
+1. Na infinityfree.com založ účet a hosting (zdarma subdoména, např. `casting-bvwa2.infinityfreeapp.com`).
+2. Control Panel → **MySQL Databases** → vytvoř databázi (např. `casting`). Opiš MySQL Host, DB Name, Username, Password.
+3. **phpMyAdmin** → vlevo vyber svou databázi → **Import** → `database/schema_hosting.sql`
+   (je to `schema.sql` bez `CREATE DATABASE` a `USE`, které na sdíleném hostingu nejdou).
+4. V `config/config.php` vyplň údaje k DB, `base_url` nech `''` (web je v kořeni), `debug` = `false`.
+5. Obsah projektu nahraj do složky **htdocs** (File Manager nebo FTP, např. FileZilla).
+6. Otevři web – výchozí admin (`admin` / `Admin123!`) se vytvoří sám. Hned mu změň heslo.
+
+`seed.php` jde spustit jen z příkazové řádky, na InfinityFree se proto nepoužívá; uživatele vytvoř registrací.
+Složky `config/`, `database/` a `includes/` jsou pro přímý přístup z webu zakázané (`.htaccess`).
+
 ## Šifrování a bezpečnost (užitečné i pro zprávy)
 
 - Osobní údaje (e-mail, jméno, příjmení, telefon, pohlaví, popis) jsou v DB šifrované
@@ -94,3 +107,28 @@ require __DIR__ . '/includes/header.php';
 - Každá funkce ve vlastní větvi: `feature/auth`, `feature/castings`, `feature/messages`, ...
 - Před prací: `git pull`. Commity malé a s popisem (`Add registration form validation`).
 - Hotovou větev sloučit přes Pull Request, druhá osoba se podívá.
+
+## Známá omezení
+
+- Zámek účtu po 5 špatných heslech je vázaný na účet, ne na IP adresu. Kdo zná login, může účet
+  (i administrátora) na 5 minut zablokovat; odemknout ho pak může jiný administrátor, nebo to počká.
+- Výchozí administrátor (`admin` / `Admin123!`) – na ostrém serveru nastav v `config.php` jiné heslo, nebo ho po prvním přihlášení změň.
+- Profilová fotka musí mít šířku alespoň 800 px (užší se nepřijme), větší se zmenší na 800 px a uloží jako JPEG (kvalita 90).
+- Fotky nejsou přístupné přímo ze složky `uploads/` (zakazuje to `uploads/profile_photos/.htaccess`, funguje na Apache),
+  zobrazují se jen přihlášeným přes `user_photo.php`.
+- Po změně hesla (vlastní nebo adminem) přestanou platit všechna dřívější přihlášení daného uživatele.
+- Ukázkové castingy v `seed.php` mají data relativně k datu spuštění (14 a 21 dní dopředu).
+- Systém neuzavírá castingy automaticky po uplynutí data konání, uzavírá je administrátor ručně.
+
+## Zdroje
+
+- PHP Manual: PDO, `password_hash`, `openssl_encrypt` (AES-256-GCM), GD, sessions – https://www.php.net/manual/
+- OWASP Cheat Sheet Series: Password Storage, Session Management, CSRF Prevention, File Upload,
+  Cryptographic Storage – https://cheatsheetseries.owasp.org/
+- MDN Web Docs: HTML5 formulářové prvky, Constraint Validation API, `pattern` – https://developer.mozilla.org/
+- TIFF Revision 6.0 Specification (Adobe, 1992) – struktura souboru, LZW, PackBits, prediktor; podle ní je napsaný
+  dekodér `includes/tiff.php` – https://www.itu.int/itudoc/itu-t/com16/tiff-fx/docs/tiff6.pdf
+- PNG Specification (W3C) – formát, do kterého dekodér TIFF ukládá obrázek pro GD – https://www.w3.org/TR/png/
+- Písmo Inter (Google Fonts) – https://fonts.google.com/specimen/Inter
+- Podklady a zadání předmětu BVWA2, Univerzita Pardubice
+- Použité nástroje a pomoc: AI pro debug codu a design 
