@@ -27,46 +27,91 @@ $stmt = db()->prepare('SELECT COUNT(*) FROM applications WHERE user_id = ?');
 $stmt->execute([$id]);
 $applicationCount = (int) $stmt->fetchColumn();
 
-$errors = [];
-$old    = $target;      // hodnoty ve formuláři (po chybě to, co admin zadal)
+$errors   = [];
+$pwErrors = [];
+$old      = $target;    // hodnoty ve formuláři (po chybě to, co admin zadal)
 
 // ---------- akce ----------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verifyCsrf();
     $action = (string) ($_POST['action'] ?? '');
 
-    // úprava osobních údajů libovolného uživatele (přihlašovací jméno a heslo se tady neměnní)
+    // úprava libovolných údajů libovolného uživatele: osobní údaje, přihlašovací jméno, fotka
     if ($action === 'update') {
         [$errors, $clean] = validateProfileFields($_POST);
+        $clean['login'] = trim((string) ($_POST['login'] ?? ''));
         $old = $clean + $target;
 
+        if ($err = loginError($clean['login'])) {
+            $errors['login'] = $err;
+        } elseif (loginTaken($clean['login'], $id)) {
+            $errors['login'] = 'Toto přihlašovací jméno už někdo používá.';
+        }
         if (!isset($errors['email']) && emailTaken($clean['email'], $id)) {
             $errors['email'] = 'Účet s tímto e-mailem už existuje.';
+        }
+
+        // fotka je volitelná: když admin žádnou nevybere, zůstane stávající
+        $newPhoto = null;
+        $hasFile  = ($_FILES['photo']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
+        if ($hasFile && !$errors) {
+            $photo = processProfilePhoto($_FILES['photo']);
+            if ($photo['error'] !== null) {
+                $errors['photo'] = $photo['error'];
+            } else {
+                $newPhoto = $photo['filename'];
+            }
+        } elseif ($hasFile) {
+            $errors['photo'] = 'Vyber fotku znovu (prohlížeč ji z bezpečnostních důvodů nezachovává).';
         }
 
         if (!$errors) {
             try {
                 $stmt = db()->prepare(
-                    'UPDATE users SET email_hash = ?, email = ?, first_name = ?, last_name = ?,
-                            phone = ?, gender = ?, bio = ? WHERE id = ?'
+                    'UPDATE users SET login = ?, email_hash = ?, email = ?, first_name = ?, last_name = ?,
+                            phone = ?, gender = ?, bio = ?, photo = COALESCE(?, photo) WHERE id = ?'
                 );
                 $stmt->execute([
+                    $clean['login'],
                     emailHash($clean['email']), encryptText($clean['email']),
                     encryptText($clean['first_name']), encryptText($clean['last_name']),
                     encryptText($clean['phone']), encryptText($clean['gender']),
-                    encryptText($clean['bio']), $id,
+                    encryptText($clean['bio']), $newPhoto, $id,
                 ]);
+                if ($newPhoto !== null) {
+                    deleteProfilePhoto($target['photo']);   // stará fotka už není potřeba
+                }
                 flash('Údaje uživatele byly uloženy.', 'success');
                 redirect($back);
             } catch (PDOException $ex) {
+                deleteProfilePhoto($newPhoto);
                 if ($ex->getCode() === '23000') {
-                    $errors['email'] = 'Účet s tímto e-mailem už existuje.';
+                    $errors['login'] = 'Přihlašovací jméno nebo e-mail už někdo používá.';
                 } else {
                     throw $ex;
                 }
             }
         }
         // chyby -> formulář se zobrazí znovu níže (bez redirectu)
+    } elseif ($action === 'set_password') {
+        // admin nastaví uživateli nové heslo (např. když ho zapomněl)
+        $new  = (string) ($_POST['password'] ?? '');
+        $new2 = (string) ($_POST['password2'] ?? '');
+        if ($err = passwordError($new)) {
+            $pwErrors['password'] = $err;
+        } elseif ($new !== $new2) {
+            $pwErrors['password2'] = 'Hesla se neshodují.';
+        }
+        if (!$pwErrors) {
+            // nový hash = všechna jeho dosavadní přihlášení přestanou platit (viz currentUser())
+            $stmt = db()->prepare('UPDATE users SET password_hash = ?, failed_logins = 0, locked_until = NULL WHERE id = ?');
+            $stmt->execute([password_hash($new, PASSWORD_DEFAULT), $id]);
+            if ($isSelf) {
+                refreshPasswordTag();               // admin sám sebe neodhlásí
+            }
+            flash('Heslo uživatele bylo změněno' . ($isSelf ? '.' : ', jeho přihlášení byla ukončena.'), 'success');
+            redirect($back);
+        }
     } elseif ($action === 'set_role') {
         $newRole = (string) ($_POST['role'] ?? '');
         if ($isSelf) {
@@ -94,13 +139,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect($back);
         }
 
-        // smazat i nahranou profilovou fotku (název souboru bereme jen jako basename)
-        if (!empty($target['photo'])) {
-            $file = rtrim((string) config('upload')['dir'], '/\\') . '/' . basename($target['photo']);
-            if (is_file($file)) {
-                @unlink($file);
-            }
-        }
+        deleteProfilePhoto($target['photo']);     // smazat i nahranou profilovou fotku
         $stmt = db()->prepare('DELETE FROM users WHERE id = ?');
         $stmt->execute([$id]);
         flash('Účet byl smazán.', 'success');
@@ -145,22 +184,30 @@ require __DIR__ . '/../includes/header.php';
 
 <section class="card casting-detail">
     <h2>Upravit údaje</h2>
-    <p class="hint">Přihlašovací jméno <strong><?= e($target['login']) ?></strong> a heslo se tady neměnní.</p>
 
-    <form class="form" method="post" data-validate novalidate>
+    <form class="form" method="post" enctype="multipart/form-data" data-validate novalidate>
         <?= csrfField() ?>
         <input type="hidden" name="id" value="<?= $id ?>">
         <input type="hidden" name="action" value="update">
 
+        <div class="form-group">
+            <label for="login">Přihlašovací jméno</label>
+            <input type="text" id="login" name="login" required minlength="3" maxlength="30"
+                   pattern="[A-Za-z0-9_.\-]{3,30}"
+                   data-msg="3 až 30 znaků: písmena bez diakritiky, číslice, _ . -"
+                   value="<?= e($old['login']) ?>">
+            <?= fieldError($errors, 'login') ?>
+        </div>
+
         <div class="form-row">
             <div class="form-group">
                 <label for="first_name">Jméno</label>
-                <input type="text" id="first_name" name="first_name" required maxlength="100" value="<?= e($old['first_name']) ?>">
+                <input type="text" id="first_name" name="first_name" required maxlength="100" pattern="\p{L}[\p{L} '’\-]*" data-msg="Jen písmena, mezera, pomlčka a apostrof." value="<?= e($old['first_name']) ?>">
                 <?= fieldError($errors, 'first_name') ?>
             </div>
             <div class="form-group">
                 <label for="last_name">Příjmení</label>
-                <input type="text" id="last_name" name="last_name" required maxlength="100" value="<?= e($old['last_name']) ?>">
+                <input type="text" id="last_name" name="last_name" required maxlength="100" pattern="\p{L}[\p{L} '’\-]*" data-msg="Jen písmena, mezera, pomlčka a apostrof." value="<?= e($old['last_name']) ?>">
                 <?= fieldError($errors, 'last_name') ?>
             </div>
         </div>
@@ -174,7 +221,7 @@ require __DIR__ . '/../includes/header.php';
         <div class="form-row">
             <div class="form-group">
                 <label for="phone">Telefon</label>
-                <input type="tel" id="phone" name="phone" required pattern="\+?[0-9 \-]{9,20}"
+                <input type="tel" id="phone" name="phone" required pattern="\+?[0-9](?:[ \-]?[0-9]){8,14}" maxlength="25"
                        data-msg="Zadej telefon ve tvaru +420123456789 (9 až 15 číslic)." value="<?= e($old['phone']) ?>">
                 <?= fieldError($errors, 'phone') ?>
             </div>
@@ -195,7 +242,63 @@ require __DIR__ . '/../includes/header.php';
             <?= fieldError($errors, 'bio') ?>
         </div>
 
+        <div class="form-group">
+            <label for="photo">Profilová fotka</label>
+            <div class="upload-box" data-upload>
+                <?php if ($photoUrl = userPhotoUrl($target)): ?>
+                    <img class="upload-thumb" data-upload-thumb src="<?= e($photoUrl) ?>" alt="Současná profilová fotka">
+                <?php else: ?>
+                    <div class="upload-thumb" data-upload-thumb>foto</div>
+                <?php endif; ?>
+                <div class="upload-info">
+                    <div class="upload-name" data-upload-name><?= $photoUrl ? 'Současná fotka (nech beze změny, nebo vyber novou)' : 'Žádný soubor nevybrán' ?></div>
+                    <div class="hint"><?= e(photoHint()) ?></div>
+                </div>
+                <input type="file" id="photo" name="photo" data-photo
+                       accept="image/jpeg,image/png,image/gif,image/bmp,image/tiff,image/webp,.tif,.tiff"
+                       data-max-size="<?= (int) config('upload')['max_size'] ?>"
+                       data-min-width="<?= (int) (config('upload')['min_width'] ?? config('upload')['width']) ?>">
+                <label for="photo" class="btn btn-secondary" style="margin:0">Vybrat soubor</label>
+            </div>
+            <?= fieldError($errors, 'photo') ?>
+        </div>
+
         <button type="submit" class="btn">Uložit údaje</button>
+    </form>
+</section>
+
+<section class="card casting-detail">
+    <h2>Nastavit nové heslo</h2>
+    <p class="hint">Uživatel bude odhlášen ze všech zařízení a přihlásí se už jen novým heslem.</p>
+
+    <form class="form" method="post" data-validate novalidate autocomplete="off">
+        <?= csrfField() ?>
+        <input type="hidden" name="id" value="<?= $id ?>">
+        <input type="hidden" name="action" value="set_password">
+
+        <div class="form-group">
+            <label for="new_password">Nové heslo <span class="strength-label" data-strength-label></span></label>
+            <div class="password-wrap">
+                <input type="password" id="new_password" name="password" required minlength="8" maxlength="72"
+                       autocomplete="new-password" data-password>
+                <button type="button" class="password-toggle" data-toggle-password="new_password">Zobrazit</button>
+            </div>
+            <div class="strength" data-strength-for="new_password" data-level="0" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+            <div class="hint">Alespoň 8 znaků, malé a velké písmeno a číslice.</div>
+            <?= fieldError($pwErrors, 'password') ?>
+        </div>
+
+        <div class="form-group">
+            <label for="new_password2">Nové heslo znovu</label>
+            <div class="password-wrap">
+                <input type="password" id="new_password2" name="password2" required
+                       autocomplete="new-password" data-match="new_password">
+                <button type="button" class="password-toggle" data-toggle-password="new_password2">Zobrazit</button>
+            </div>
+            <?= fieldError($pwErrors, 'password2') ?>
+        </div>
+
+        <button type="submit" class="btn">Nastavit heslo</button>
     </form>
 </section>
 
@@ -237,7 +340,7 @@ require __DIR__ . '/../includes/header.php';
     </div>
 
     <?php if ($isSelf): ?>
-        <p class="hint">Vlastní roli ani účet tady měnit nelze. Foto a heslo upravíš v <a href="<?= e(url('edit_profile.php')) ?>">profilu</a>.</p>
+        <p class="hint">Vlastní roli ani účet tady měnit nelze (aby systém nezůstal bez administrátora).</p>
     <?php elseif ($castingCount > 0): ?>
         <p class="hint">Účet nelze smazat, protože uživatel vytvořil <?= $castingCount ?> castingů.</p>
     <?php endif; ?>

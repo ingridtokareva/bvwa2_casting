@@ -14,6 +14,8 @@ DROP TABLE IF EXISTS castings;
 DROP TABLE IF EXISTS users;
 
 -- Uživatelé a jejich role
+-- Výchozí admin se sem nevkládá (údaje jsou šifrované klíčem z config.php): vytvoří ho
+-- automaticky includes/init.php při prvním otevření webu, viz ensureDefaultAdmin().
 -- Šifrované sloupce (AES-256-GCM, viz includes/crypto.php) jsou označeny [ENC].
 -- Heslo se neukládá, jen hash. Unikátní jsou login a email_hash (HMAC e-mailu,
 -- protože zašifrovaný e-mail nejde porovnávat ani indexovat přímo).

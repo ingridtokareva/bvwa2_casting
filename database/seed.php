@@ -4,12 +4,10 @@
  *
  *     php database/seed.php
  *
- * Vytvoří výchozího administrátora a ukázkové castingy. Admin má šifrované údaje,
- * proto ho nejde vložit čistým SQL (potřebuje klíč z config/config.php).
- * Na ostrém serveru změň heslo admina nebo ho smaž!
- *
- *     login: admin   (nebo e-mail admin@casting.local)
- *     heslo: Admin123!
+ * Vloží ukázkové castingy, uživatele, přihlášku a zprávu. NENÍ potřeba pro výchozího
+ * administrátora – ten se vytvoří automaticky při prvním otevření webu (init.php),
+ * údaje jsou v config/config.php -> 'default_admin' (výchozí admin / Admin123!).
+ * Na ostrém serveru změň heslo admina!
  */
 if (PHP_SAPI !== 'cli') {
     exit('Tento skript se spouští jen z příkazové řádky.');
@@ -18,24 +16,12 @@ if (PHP_SAPI !== 'cli') {
 require_once __DIR__ . '/../includes/init.php';
 
 // --- výchozí administrátor ---
-if (!loginTaken('admin')) {
-    $adminId = createUser([
-        'login'      => 'admin',
-        'email'      => 'admin@casting.local',
-        'password'   => 'Admin123!',
-        'first_name' => 'Admin',
-        'last_name'  => 'Test',
-        'phone'      => '+420000000000',
-        'gender'     => 'undisclosed',
-        'role'       => 'admin',
-    ]);
-    echo "Vytvořen admin (id $adminId).\n";
-} else {
-    $stmt = db()->prepare("SELECT id FROM users WHERE login = 'admin'");
-    $stmt->execute();
-    $adminId = (int) $stmt->fetchColumn();
-    echo "Admin už existuje (id $adminId).\n";
+// vytvoří ho už init.php (ensureDefaultAdmin, údaje z config.php -> 'default_admin'), tady jen zjistíme jeho ID
+$adminId = (int) db()->query("SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1")->fetchColumn();
+if ($adminId === 0) {
+    exit("Admin neexistuje – zkontroluj, že je importovaný database/schema.sql.\n");
 }
+echo "Výchozí admin má id $adminId.\n";
 
 // --- ukázkové castingy (jen když tabulka je prázdná) ---
 if ((int) db()->query('SELECT COUNT(*) FROM castings')->fetchColumn() === 0) {

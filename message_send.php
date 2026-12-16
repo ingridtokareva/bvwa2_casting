@@ -44,7 +44,7 @@ require __DIR__ . '/includes/header.php';
 <?php if (!$recipients): ?>
     <div class="card empty-state"><p>V systému zatím není žádný další uživatel, kterému by šlo psát.</p></div>
 <?php else: ?>
-    <form class="form form-wide card" method="post">
+    <form class="form form-wide card" method="post" data-validate novalidate>
         <?= csrfField() ?>
 
         <div class="form-group">
@@ -78,4 +78,5 @@ require __DIR__ . '/includes/header.php';
     </form>
 <?php endif; ?>
 
+<script src="<?= e(url('js/auth.js')) ?>"></script>
 <?php require __DIR__ . '/includes/footer.php'; ?>

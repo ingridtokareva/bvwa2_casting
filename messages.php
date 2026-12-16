@@ -46,16 +46,18 @@ if ($partnerId > 0) {
         <?php endforeach; ?>
     </div>
 
-    <form class="form form-wide card" method="post" action="<?= e(url('message_send.php')) ?>">
+    <form class="form form-wide card" method="post" action="<?= e(url('message_send.php')) ?>" data-validate novalidate>
         <?= csrfField() ?>
         <input type="hidden" name="to" value="<?= (int) $partnerId ?>">
         <div class="form-group">
             <label for="body">Odpovědět</label>
             <textarea id="body" name="body" required maxlength="2000"></textarea>
+            <div class="field-error" data-error-for="body" role="alert"></div>
         </div>
         <button type="submit" class="btn">Odeslat</button>
     </form>
 
+    <script src="<?= e(url('js/auth.js')) ?>"></script>
     <?php
     require __DIR__ . '/includes/footer.php';
     exit;

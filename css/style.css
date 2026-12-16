@@ -328,7 +328,6 @@ a.conv-item { display: flex; align-items: center; gap: 1rem; color: inherit; tex
     .header-inner { padding-top: .5rem; padding-bottom: .5rem; }
     .main-nav a { padding: .4rem 0; }
     .main-nav a[aria-current="page"]::after { bottom: 0; }
-    .user-chip-name small { display: none; }
     .form-row { grid-template-columns: 1fr; }
     .hero { padding: 1.75rem 1.25rem; }
     .profile-card { flex-direction: column; align-items: center; }

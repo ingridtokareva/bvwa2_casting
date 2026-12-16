@@ -29,11 +29,25 @@ return [
     // Automatické odhlášení po nečinnosti (sekundy). Zadání: 20 minut.
     'session_timeout' => 20 * 60,
 
+    // Výchozí administrátor – vytvoří se automaticky při prvním otevření webu,
+    // pokud v DB žádný admin není (includes/users.php -> ensureDefaultAdmin).
+    // Na ostrém serveru zvol jiné heslo (nebo ho po prvním přihlášení změň).
+    'default_admin' => [
+        'login'      => 'admin',
+        'password'   => 'Admin123!',
+        'email'      => 'admin@casting.local',
+        'first_name' => 'Admin',
+        'last_name'  => 'Systému',
+        'phone'      => '+420000000000',
+        'gender'     => 'undisclosed',
+    ],
+
     // Nahrávání profilových fotek (výsledek se vždy uloží jako JPEG, kvalita 90, šířka 800 px)
     'upload' => [
         'dir'        => __DIR__ . '/../uploads/profile_photos/',
         'max_size'   => 5 * 1024 * 1024, // 5 MB
-        'width'      => 800,
+        'width'      => 800,             // výsledná šířka; výška se dopočítá podle poměru stran
+        'min_width'  => 800,             // užší obrázek se nepřijme (zvětšením by se rozmazal)
         'quality'    => 90,
         'mime_types' => ['image/jpeg', 'image/png', 'image/gif', 'image/bmp', 'image/x-ms-bmp', 'image/tiff', 'image/webp'],
     ],

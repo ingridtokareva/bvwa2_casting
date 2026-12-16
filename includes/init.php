@@ -30,8 +30,12 @@ require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/crypto.php';
 require_once __DIR__ . '/validation.php';
+require_once __DIR__ . '/tiff.php';
 require_once __DIR__ . '/photo.php';
 require_once __DIR__ . '/users.php';
+
+// --- výchozí administrátor (vytvoří se sám, když v DB žádný admin není) ---
+ensureDefaultAdmin();
 
 // --- bezpečná session (jen pro web, ne pro skripty z příkazové řádky) ---
 if (PHP_SAPI !== 'cli') {

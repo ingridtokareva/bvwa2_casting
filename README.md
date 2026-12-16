@@ -28,10 +28,12 @@ admin/       administrátorské stránky
 2. Vygeneruj šifrovací klíč a vlož ho do `config.php` jako `encryption_key`:
    `php -r "echo base64_encode(random_bytes(32));"`
 3. Importuj `database/schema.sql` (phpMyAdmin nebo `mysql -u root < database/schema.sql`).
-4. Spusť `php database/seed.php` – vytvoří admina (`admin` / `Admin123!`), ukázkové castingy a ukázkového uživatele
+4. Otevři web – **výchozí administrátor se vytvoří automaticky** při prvním požadavku, pokud v DB žádný admin není
+   (`admin` / `Admin123!`, údaje jsou v `config.php` → `default_admin`).
+5. Volitelně spusť `php database/seed.php` – vloží ukázkové castingy a ukázkového uživatele
    (`jana` / `Jana1234!`) s přihláškou a zprávou.
-5. Pro převod TIFF fotek musí být zapnuté PHP rozšíření **imagick**; bez něj se TIFF odmítne
-   s hláškou (JPEG, PNG, GIF, BMP a WebP fungují vždy, stačí GD).
+6. TIFF fotky se převádějí i bez rozšíření **imagick** (vlastní dekodér v `includes/tiff.php`:
+   RGB, šedá, paleta; bez komprese, LZW, ZIP, PackBits). Když imagick na serveru je, použije se přednostně.
 
 Každý člen týmu má vlastní DB a vlastní klíč. Po změně klíče jsou už uložená data nečitelná,
 takže po jeho změně znovu importuj `schema.sql` a spusť `seed.php`.
@@ -101,7 +103,11 @@ require __DIR__ . '/includes/header.php';
 
 - Zámek účtu po 5 špatných heslech je vázaný na účet, ne na IP adresu. Kdo zná login, může účet
   (i administrátora) na 5 minut zablokovat; odemknout ho pak může jiný administrátor, nebo to počká.
-- Ukázkový administrátor (`admin` / `Admin123!`) je jen pro vývoj. Na ostrém serveru změnit heslo nebo smazat.
+- Výchozí administrátor (`admin` / `Admin123!`) – na ostrém serveru nastav v `config.php` jiné heslo, nebo ho po prvním přihlášení změň.
+- Profilová fotka musí mít šířku alespoň 800 px (užší se nepřijme), větší se zmenší na 800 px a uloží jako JPEG (kvalita 90).
+- Fotky nejsou přístupné přímo ze složky `uploads/` (zakazuje to `uploads/profile_photos/.htaccess`, funguje na Apache),
+  zobrazují se jen přihlášeným přes `user_photo.php`.
+- Po změně hesla (vlastní nebo adminem) přestanou platit všechna dřívější přihlášení daného uživatele.
 - Ukázkové castingy v `seed.php` mají data relativně k datu spuštění (14 a 21 dní dopředu).
 - Systém neuzavírá castingy automaticky po uplynutí data konání, uzavírá je administrátor ručně.
 
@@ -113,4 +119,4 @@ require __DIR__ . '/includes/header.php';
 - MDN Web Docs: HTML5 formulářové prvky, Constraint Validation API, `pattern` – https://developer.mozilla.org/
 - Písmo Inter (Google Fonts) – https://fonts.google.com/specimen/Inter
 - Podklady a zadání předmětu BVWA2, Univerzita Pardubice
-- Použité nástroje a pomoc (doplňte podle skutečnosti, např. AI asistent, návody, StackOverflow): ...
+- Použité nástroje a pomoc: AI pro debug codu a design 
