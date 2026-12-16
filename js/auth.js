@@ -33,6 +33,10 @@
             if (!/^image\//.test(file.type) && !/\.(jpe?g|png|gif|bmp|tiff?|webp)$/i.test(file.name)) {
                 return 'Vyber obrázek (JPEG, PNG, GIF, BMP, TIFF nebo WebP).';
             }
+            // rozlišení (zjistí se asynchronně po výběru souboru, viz níže)
+            if (input.dataset.widthError) {
+                return input.dataset.widthError;
+            }
         }
         return '';
     }
@@ -128,11 +132,28 @@
         var thumb = box.querySelector('[data-upload-thumb]');
         photoInput.addEventListener('change', function () {
             var file = photoInput.files[0];
+            delete photoInput.dataset.widthError;
             if (!file) { return; }
             nameEl.textContent = file.name + ' (' + (file.size / 1048576).toFixed(1) + ' MB)';
-            // TIFF prohlížeče nezobrazí, náhled se pak jen nezmění
+            // TIFF prohlížeče nezobrazí -> náhled se nezmění a šířku zkontroluje až server
             if (/^image\/(jpeg|png|gif|webp|bmp)$/.test(file.type)) {
                 var url = URL.createObjectURL(file);
+                var minWidth = parseInt(photoInput.getAttribute('data-min-width'), 10) || 0;
+                var probe = new Image();
+                probe.onload = function () {
+                    if (probe.naturalWidth < minWidth) {
+                        photoInput.dataset.widthError = 'Obrázek musí být široký alespoň ' + minWidth +
+                            ' px (tento má ' + probe.naturalWidth + ' × ' + probe.naturalHeight + ' px).';
+                    }
+                    validateInput(photoInput);
+                    obs();
+                };
+                probe.onerror = function () {
+                    photoInput.dataset.widthError = 'Soubor není platný obrázek.';
+                    validateInput(photoInput);
+                    obs();
+                };
+                probe.src = url;
                 if (thumb.tagName === 'IMG') {
                     thumb.src = url;
                 } else {

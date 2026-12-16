@@ -88,6 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $upd = db()->prepare('UPDATE users SET password_hash = ? WHERE id = ?');
             $upd->execute([password_hash($new, PASSWORD_DEFAULT), $me['id']]);
             session_regenerate_id(true);     // po změně hesla nové ID session
+            refreshPasswordTag();            // ostatní zařízení s původním heslem se odhlásí
             flash('Heslo bylo změněno.', 'success');
             redirect('profile.php');
         }
@@ -113,13 +114,13 @@ require __DIR__ . '/includes/header.php';
     <div class="form-row">
         <div class="form-group">
             <label for="first_name">Jméno</label>
-            <input type="text" id="first_name" name="first_name" required maxlength="100"
+            <input type="text" id="first_name" name="first_name" required maxlength="100" pattern="\p{L}[\p{L} '’\-]*" data-msg="Jen písmena, mezera, pomlčka a apostrof."
                    autocomplete="given-name" value="<?= e($old['first_name']) ?>">
             <?= fieldError($errors, 'first_name') ?>
         </div>
         <div class="form-group">
             <label for="last_name">Příjmení</label>
-            <input type="text" id="last_name" name="last_name" required maxlength="100"
+            <input type="text" id="last_name" name="last_name" required maxlength="100" pattern="\p{L}[\p{L} '’\-]*" data-msg="Jen písmena, mezera, pomlčka a apostrof."
                    autocomplete="family-name" value="<?= e($old['last_name']) ?>">
             <?= fieldError($errors, 'last_name') ?>
         </div>
@@ -136,7 +137,7 @@ require __DIR__ . '/includes/header.php';
         <div class="form-group">
             <label for="phone">Telefon</label>
             <input type="tel" id="phone" name="phone" required autocomplete="tel"
-                   pattern="\+?[0-9 \-]{9,20}"
+                   pattern="\+?[0-9](?:[ \-]?[0-9]){8,14}" maxlength="25"
                    data-msg="Zadej telefon ve tvaru +420123456789 (9 až 15 číslic)."
                    value="<?= e($old['phone']) ?>">
             <?= fieldError($errors, 'phone') ?>
@@ -168,12 +169,12 @@ require __DIR__ . '/includes/header.php';
             <?php endif; ?>
             <div class="upload-info">
                 <div class="upload-name" data-upload-name><?= $photoUrl ? 'Současná fotka (nech beze změny, nebo vyber novou)' : 'Žádný soubor nevybrán' ?></div>
-                <div class="hint">JPEG, PNG, GIF, BMP, TIFF nebo WebP, do <?= round(config('upload')['max_size'] / 1048576) ?> MB.
-                    Upraví se na šířku 800 px a uloží jako JPEG.</div>
+                <div class="hint"><?= e(photoHint()) ?></div>
             </div>
-            <input type="file" id="photo" name="photo"  data-photo
-                   accept="image/jpeg,image/png,image/gif,image/bmp,image/tiff,image/webp"
-                   data-max-size="<?= (int) config('upload')['max_size'] ?>">
+            <input type="file" id="photo" name="photo" data-photo
+                   accept="image/jpeg,image/png,image/gif,image/bmp,image/tiff,image/webp,.tif,.tiff"
+                   data-max-size="<?= (int) config('upload')['max_size'] ?>"
+                   data-min-width="<?= (int) (config('upload')['min_width'] ?? config('upload')['width']) ?>">
             <label for="photo" class="btn btn-secondary" style="margin:0">Vybrat soubor</label>
         </div>
         <?= fieldError($errors, 'photo') ?>

@@ -60,11 +60,20 @@ function currentUser(): ?array
         if (isLoggedIn()) {
             // osobní údaje jsou v DB šifrované -> decryptUser() (includes/users.php)
             $stmt = db()->prepare('SELECT * FROM users WHERE id = ?');
+            // osobní údaje jsou v DB šifrované -> decryptUser() (includes/users.php)
+            $stmt = db()->prepare('SELECT * FROM users WHERE id = ?');
             $stmt->execute([currentUserId()]);
             $row  = $stmt->fetch();
+
+            // heslo bylo mezitím změněno (např. adminem) -> toto přihlášení už neplatí
+            if ($row && isset($_SESSION['password_tag'])
+                && !hash_equals($_SESSION['password_tag'], passwordTag($row['password_hash']))) {
+                $row = false;
+            }
+
             $user = $row ? decryptUser($row) : null;
 
-            // uživatel mezitím smazán -> odhlásit
+            // uživatel mezitím smazán nebo změnil heslo -> odhlásit
             if ($user === null) {
                 $_SESSION = [];
             }
@@ -122,6 +131,9 @@ function verifyCsrf(): void
     $known = $_SESSION['csrf_token'] ?? '';
     // prázdný token nesmí projít (u nové session by se prázdný řetězec rovnal prázdnému)
     if ($known === '' || !is_string($token) || !hash_equals($known, $token)) {
+    $known = $_SESSION['csrf_token'] ?? '';
+    // prázdný token nesmí projít (u nové session by se prázdný řetězec rovnal prázdnému)
+    if ($known === '' || !is_string($token) || !hash_equals($known, $token)) {
         http_response_code(403);
         die('Neplatný bezpečnostní token. Vrať se zpět a zkus to znovu.');
     }
@@ -138,4 +150,34 @@ function unreadMessagesCount(): int
     $stmt = db()->prepare('SELECT COUNT(*) FROM messages WHERE receiver_id = ? AND is_read = 0');
     $stmt->execute([currentUserId()]);
     return (int) $stmt->fetchColumn();
+}
+
+/**
+ * Notifikace o nové příchozí zprávě (zadání). Vrátí údaje o nejnovější nepřečtené zprávě,
+ * pokud o ní uživatel ještě nebyl upozorněn, jinak null. Upozornění se tak zobrazí jen
+ * jednou (na první stránce po příchodu zprávy / po přihlášení), počet nepřečtených
+ * pak dál ukazuje odznak u položky "Zprávy" v menu.
+ *
+ * @return array{count:int, sender:?array}|null
+ */
+function newMessageNotice(): ?array
+{
+    if (!isLoggedIn()) {
+        return null;
+    }
+    $stmt = db()->prepare(
+        'SELECT id, sender_id FROM messages WHERE receiver_id = ? AND is_read = 0 ORDER BY id DESC LIMIT 1'
+    );
+    $stmt->execute([currentUserId()]);
+    $last = $stmt->fetch();
+
+    if (!$last || (int) $last['id'] <= (int) ($_SESSION['notified_message_id'] ?? 0)) {
+        return null;
+    }
+    $_SESSION['notified_message_id'] = (int) $last['id'];
+
+    return [
+        'count'  => unreadMessagesCount(),
+        'sender' => getUserById((int) $last['sender_id']),
+    ];
 }

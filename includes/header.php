@@ -7,6 +7,7 @@
 $pageTitle = $pageTitle ?? 'Castingy';
 $user      = currentUser();
 $unread    = unreadMessagesCount();
+$notice    = $user ? newMessageNotice() : null;
 ?>
 <!DOCTYPE html>
 <html lang="cs">
@@ -85,3 +86,13 @@ $navHas = fn(string $file): bool => is_file(dirname(__DIR__) . '/' . $file);
     <?php foreach (getFlashes() as $f): ?>
         <div class="alert alert-<?= e($f['type']) ?>"><?= e($f['message']) ?></div>
     <?php endforeach; ?>
+
+    <?php if ($notice): ?>
+        <div class="alert alert-info notice-message" role="status">
+            <strong>Nová zpráva</strong>
+            <?php if ($notice['sender']): ?>od <?= e(userFullName($notice['sender'])) ?><?php endif; ?>
+            <?php if ($notice['count'] > 1): ?>(celkem nepřečtených: <?= (int) $notice['count'] ?>)<?php endif; ?>
+            &middot;
+            <a href="<?= e(url($notice['sender'] ? 'messages.php?with=' . (int) $notice['sender']['id'] : 'messages.php?folder=inbox')) ?>">Přečíst</a>
+        </div>
+    <?php endif; ?>

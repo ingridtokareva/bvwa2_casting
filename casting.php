@@ -72,7 +72,7 @@ require __DIR__ . '/includes/header.php';
         <dd><?= e(date('j. n. Y', strtotime($casting['created_at']))) ?></dd>
         <?php if ($appCount !== null): ?>
             <dt>Přihlášky</dt>
-            <dd><?= $appCount ?></dd>
+            <dd><a href="<?= e(url('admin/applications.php?casting_id=' . (int) $casting['id'])) ?>"><?= $appCount ?></a></dd>
         <?php endif; ?>
     </dl>
 
@@ -88,6 +88,8 @@ require __DIR__ . '/includes/header.php';
             <p class="alert alert-info">Tento casting je uzavřený, přihlášky se už nepřijímají.</p>
         <?php elseif (!isLoggedIn()): ?>
             <a class="btn" href="<?= e(url('login.php')) ?>">Přihlas se a přihlas se na casting</a>
+        <?php elseif (isAdmin()): ?>
+            <p class="hint">Administrátor se na castingy nepřihlašuje, přihlášky spravuje.</p>
         <?php elseif ($applyReady): ?>
             <a class="btn" href="<?= e(url('apply.php?casting_id=' . (int) $casting['id'])) ?>">Přihlásit se na casting</a>
         <?php else: ?>
