@@ -23,7 +23,16 @@ CREATE TABLE users (
     id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
     login         VARCHAR(30)  NOT NULL,
     email_hash    CHAR(64)     NOT NULL,
+    login         VARCHAR(30)  NOT NULL,
+    email_hash    CHAR(64)     NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
+    email         TEXT         NOT NULL,          -- [ENC]
+    first_name    TEXT         NOT NULL,          -- [ENC]
+    last_name     TEXT         NOT NULL,          -- [ENC]
+    phone         TEXT         NOT NULL,          -- [ENC]
+    gender        TEXT         NOT NULL,          -- [ENC] male | female | other | undisclosed
+    bio           TEXT         NULL,              -- [ENC]
+    photo         VARCHAR(255) NULL,              -- jen název souboru v uploads/profile_photos/
     email         TEXT         NOT NULL,          -- [ENC]
     first_name    TEXT         NOT NULL,          -- [ENC]
     last_name     TEXT         NOT NULL,          -- [ENC]
@@ -34,8 +43,12 @@ CREATE TABLE users (
     role          ENUM('user','admin') NOT NULL DEFAULT 'user',
     failed_logins TINYINT UNSIGNED NOT NULL DEFAULT 0,   -- ochrana proti hádání hesla
     locked_until  DATETIME     NULL,
+    failed_logins TINYINT UNSIGNED NOT NULL DEFAULT 0,   -- ochrana proti hádání hesla
+    locked_until  DATETIME     NULL,
     created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
+    UNIQUE KEY uq_users_login (login),
+    UNIQUE KEY uq_users_email_hash (email_hash)
     UNIQUE KEY uq_users_login (login),
     UNIQUE KEY uq_users_email_hash (email_hash)
 ) ENGINE=InnoDB;
@@ -75,6 +88,8 @@ CREATE TABLE messages (
     id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
     sender_id   INT UNSIGNED NOT NULL,
     receiver_id INT UNSIGNED NOT NULL,
+    subject     TEXT NULL,                 -- [ENC] šifrovaný text je delší než originál
+    body        TEXT NOT NULL,             -- [ENC]
     subject     TEXT NULL,                 -- [ENC] šifrovaný text je delší než originál
     body        TEXT NOT NULL,             -- [ENC]
     is_read     TINYINT(1) NOT NULL DEFAULT 0,

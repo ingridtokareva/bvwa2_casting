@@ -60,6 +60,8 @@ function currentUser(): ?array
         if (isLoggedIn()) {
             // osobní údaje jsou v DB šifrované -> decryptUser() (includes/users.php)
             $stmt = db()->prepare('SELECT * FROM users WHERE id = ?');
+            // osobní údaje jsou v DB šifrované -> decryptUser() (includes/users.php)
+            $stmt = db()->prepare('SELECT * FROM users WHERE id = ?');
             $stmt->execute([currentUserId()]);
             $row  = $stmt->fetch();
 
@@ -126,6 +128,9 @@ function csrfField(): string
 function verifyCsrf(): void
 {
     $token = $_POST['csrf_token'] ?? '';
+    $known = $_SESSION['csrf_token'] ?? '';
+    // prázdný token nesmí projít (u nové session by se prázdný řetězec rovnal prázdnému)
+    if ($known === '' || !is_string($token) || !hash_equals($known, $token)) {
     $known = $_SESSION['csrf_token'] ?? '';
     // prázdný token nesmí projít (u nové session by se prázdný řetězec rovnal prázdnému)
     if ($known === '' || !is_string($token) || !hash_equals($known, $token)) {

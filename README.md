@@ -17,6 +17,8 @@ includes/    init.php, db.php, functions.php, header.php, footer.php,
 css/         style.css (společný vzhled)
 js/          main.js, auth.js (validace formulářů registrace/přihlášení/profilu)
 database/    schema.sql, seed.php (admin + ukázkové castingy)
+js/          main.js, auth.js (validace formulářů registrace/přihlášení/profilu)
+database/    schema.sql, seed.php (admin + ukázkové castingy)
 uploads/     profile_photos/ (nahrané fotky, PHP se tu nespouští)
 admin/       administrátorské stránky
 *.php        veřejné stránky v kořeni (index, login, register, castings, ...)
