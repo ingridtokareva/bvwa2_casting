@@ -39,3 +39,24 @@
   datum a čas a stav.
 - **Upravit** (v detailu): změna všech údajů castingu.
 - **Uzavřít casting / Znovu otevřít** (v detailu): rychlá změna stavu jedním kliknutím.
+
+# Uživatelská příručka – Přihlášky, Zprávy a Administrace
+
+## Přihlášky na castingy (uživatel)
+- V detailu **otevřeného** castingu klikni na **Přihlásit se na casting**. Volitelně napiš zprávu pro organizátory (max. 1000 znaků).
+- Na jeden casting se lze přihlásit **jen jednou**. U uzavřeného castingu se přihláška podat nedá.
+- Menu **Moje přihlášky** ukazuje všechny tvé přihlášky se stavem: *Čeká na vyřízení*, *Přijata* nebo *Zamítnuta*.
+
+## Zprávy
+- Menu **Zprávy** má tři záložky: **Konverzace** (poslední zpráva s každým člověkem), **Přijaté** a **Odeslané** (složka odeslané pošty se stavem *odesláno* / *přečteno*).
+- Záložka **Konverzace** zobrazí seznam konverzací. Nepřečtené mají červený proužek a číslo v odznaku; číslo je i v menu.
+- Kliknutím na konverzaci se zobrazí celá korespondence, zprávy od protějšku se označí jako přečtené a dole můžeš odpovědět.
+- **Nová zpráva**: vyber příjemce, napiš (nepovinný) předmět a text (max. 2000 znaků). Zprávy jsou v databázi šifrované a vidí je jen odesílatel a příjemce.
+
+## Administrace (jen administrátor)
+- Menu **Administrace** ukazuje přehled: počty uživatelů, přihlášek a castingů.
+- **Přihlášky**: filtr podle stavu (případně jen jednoho castingu), tlačítka **Přijmout** a **Zamítnout**, odkaz **Napsat** uchazeči.
+- **Uživatelé**: seznam s hledáním (jméno, login, e-mail) a filtrem podle role. Tlačítko **Spravovat** otevře detail účtu.
+- **Správa účtu**: úprava osobních údajů uživatele (jméno, příjmení, e-mail, telefon, pohlaví, popis), udělení nebo odebrání role administrátora, odemčení účtu po chybných pokusech o přihlášení a smazání účtu.
+  Vlastní roli ani účet změnit nelze a účet uživatele, který vytvořil castingy, nelze smazat.
+

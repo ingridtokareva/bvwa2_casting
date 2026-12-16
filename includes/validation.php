@@ -28,8 +28,9 @@ function passwordError(string $password): ?string
     if (mb_strlen($password) < 8) {
         return 'Heslo musí mít alespoň 8 znaků.';
     }
-    if (mb_strlen($password) > 72) {
-        return 'Heslo může mít nejvýše 72 znaků.';   // omezení bcrypt
+    // bcrypt bere jen prvních 72 BAJTŮ (znaky s diakritikou zabírají 2 a více), proto strlen, ne mb_strlen
+    if (strlen($password) > 72) {
+        return 'Heslo může mít nejvýše 72 bajtů (cca 72 znaků bez diakritiky).';
     }
     if (!preg_match('/\p{Ll}/u', $password) || !preg_match('/\p{Lu}/u', $password) || !preg_match('/\d/', $password)) {
         return 'Heslo musí obsahovat malé písmeno, velké písmeno a číslici.';

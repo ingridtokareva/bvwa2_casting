@@ -37,10 +37,14 @@ function userFullName(array $user): string
     return trim($user['first_name'] . ' ' . $user['last_name']);
 }
 
-/** URL profilové fotky, nebo null (pak se ukáže iniciály). */
+/**
+ * URL profilové fotky, nebo null (pak se ukáže iniciály).
+ * Fotka je osobní údaj (GDPR), proto se nenačítá přímo ze složky uploads (ta je pro web
+ * zakázaná), ale přes user_photo.php, který ji vydá jen přihlášenému uživateli.
+ */
 function userPhotoUrl(array $user): ?string
 {
-    return !empty($user['photo']) ? url('uploads/profile_photos/' . $user['photo']) : null;
+    return !empty($user['photo']) ? url('user_photo.php?f=' . rawurlencode($user['photo'])) : null;
 }
 
 function userInitials(array $user): string
@@ -110,6 +114,21 @@ function loginUser(int $userId): void
     $_SESSION['last_activity'] = time();
     $_SESSION['created']       = time();
     $_SESSION['fingerprint']   = sessionFingerprint();
+    refreshPasswordTag();
+}
+
+/** Otisk hashe hesla; po změně hesla neplatí žádná dřívější přihlášení. */
+function passwordTag(string $passwordHash): string
+{
+    return hash_hmac('sha256', $passwordHash, encryptionKey());
+}
+
+/** Uloží do session otisk aktuálního hesla (po přihlášení a po změně vlastního hesla). */
+function refreshPasswordTag(): void
+{
+    $stmt = db()->prepare('SELECT password_hash FROM users WHERE id = ?');
+    $stmt->execute([currentUserId()]);
+    $_SESSION['password_tag'] = passwordTag((string) $stmt->fetchColumn());
 }
 
 /** Úplné odhlášení: smaže data session i cookie. */
@@ -127,4 +146,45 @@ function destroySession(): void
 function sessionFingerprint(): string
 {
     return hash('sha256', ($_SERVER['HTTP_USER_AGENT'] ?? '') . '|' . encryptionKey());
+}
+
+/**
+ * Zadání: v systému musí být vždy registrovaný výchozí uživatel s rolí admin.
+ * Jeho údaje se v DB šifrují klíčem z config.php, proto ho nejde vložit čistým SQL
+ * v schema.sql. Místo toho se vytvoří sám při prvním požadavku, když v DB žádný admin
+ * není (stačí tedy importovat schema.sql a otevřít web; seed.php je jen pro ukázková data).
+ * Údaje (login, heslo, e-mail) jsou v config.php -> 'default_admin'.
+ */
+function ensureDefaultAdmin(): void
+{
+    try {
+        if (db()->query("SELECT 1 FROM users WHERE role = 'admin' LIMIT 1")->fetchColumn()) {
+            return;
+        }
+    } catch (PDOException $e) {
+        return;     // tabulky ještě neexistují (schema.sql nebyl importován)
+    }
+
+    $a = (array) config('default_admin', []) + [
+        'login'      => 'admin',
+        'password'   => 'Admin123!',
+        'email'      => 'admin@casting.local',
+        'first_name' => 'Admin',
+        'last_name'  => 'Systému',
+        'phone'      => '+420000000000',
+        'gender'     => 'undisclosed',
+    ];
+
+    try {
+        if (loginTaken($a['login'])) {
+            // login výchozího admina už patří někomu jinému (nemělo by nastat) -> nic nepřepisujeme
+            error_log('Výchozího admina nelze vytvořit: login "' . $a['login'] . '" už existuje.');
+            return;
+        }
+        createUser(['role' => 'admin'] + $a);
+    } catch (PDOException $e) {
+        if ($e->getCode() !== '23000') {   // 23000 = mezitím ho vytvořil souběžný požadavek
+            throw $e;
+        }
+    }
 }

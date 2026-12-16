@@ -1,0 +1,9 @@
+# Profilové fotky jsou osobní údaje: přímý přístup z webu je zakázaný,
+# zobrazují se jen přihlášeným uživatelům přes user_photo.php.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

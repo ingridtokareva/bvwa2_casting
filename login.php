@@ -33,7 +33,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         loginUser((int) $user['id']);
         flash('Vítej zpět!', 'success');
-        redirect('index.php');
+        // zadání: po přihlášení se zobrazí osobní údaje, role a přístup ke zprávám
+        redirect('profile.php');
     } else {
         if ($user) {
             $failed = (int) $user['failed_logins'] + 1;
